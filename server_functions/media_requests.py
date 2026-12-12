@@ -3,9 +3,10 @@ from discord.ext import commands
 from discord import app_commands
 import asyncio
 from google import genai
-from google.genai import types
+from google.genai import errors, types
 import config
 import memory_manager
+import gemini_service
 
 client = genai.Client(api_key=config.GEMINI_API_KEY)
 
@@ -61,15 +62,20 @@ Keep the response relatively short and punchy. Do not include any brackets or ta
 """
 
         def _call_api():
-            response = client.models.generate_content(
-                model=config.MODEL_NAME,
-                contents=f"User requested media: {media}",
-                config=types.GenerateContentConfig(
-                    system_instruction=system_prompt,
-                    temperature=0.9,
+            try:
+                response = client.models.generate_content(
+                    model=config.MODEL_NAME,
+                    contents=f"User requested media: {media}",
+                    config=types.GenerateContentConfig(
+                        system_instruction=system_prompt,
+                        temperature=0.9,
+                    )
                 )
-            )
-            return response.text
+                return response.text
+            except errors.APIError:
+                if not config.GROQ_API_KEY:
+                    raise
+                return gemini_service._call_groq(system_prompt, f"User requested media: {media}")
 
         try:
             reply = await asyncio.wait_for(asyncio.to_thread(_call_api), timeout=20.0)

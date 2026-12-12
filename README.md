@@ -86,6 +86,7 @@ Create a `.env` file in your root project directory:
 ```env
 DISCORD_TOKEN=your_token_here
 GEMINI_API_KEY=your_gemini_key_here
+GROQ_API_KEY=your_groq_key_here  # optional backup when the Gemini call fails
 BUY_ME_COFFEE_LINK=https://www.buymeacoffee.com/yourlink
 AMAZON_WISHLIST_LINK=https://www.amazon.com/...
 AMAZON_REGISTRY_LINK=https://www.amazon.com/...

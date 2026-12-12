@@ -1,5 +1,7 @@
 import asyncio
+import json
 import re
+import urllib.request
 from google import genai
 from google.genai import types
 import config
@@ -8,6 +10,29 @@ from google.genai import errors
 
 client = genai.Client(api_key=config.GEMINI_API_KEY)
 MAX_RESPONSE_CHARS = 1950
+GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
+# Groq free tier allows 8000 tokens per minute, so only the newest history is sent
+FALLBACK_PROMPT_CHARS = 8000
+
+
+def _call_groq(system_prompt: str, prompt: str) -> str:
+    body = {
+        "model": config.FALLBACK_MODEL_NAME,
+        "messages": [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": prompt[-FALLBACK_PROMPT_CHARS:]},
+        ],
+        "temperature": 0.9,
+        "reasoning_effort": "low",
+    }
+    request = urllib.request.Request(GROQ_URL, data=json.dumps(body).encode(), headers={
+        "Authorization": f"Bearer {config.GROQ_API_KEY}",
+        "Content-Type": "application/json",
+        # Groq blocks the default Python-urllib user agent
+        "User-Agent": "clanker-eric",
+    })
+    with urllib.request.urlopen(request, timeout=15) as response:
+        return json.load(response)["choices"][0]["message"]["content"]
 
 
 async def generate_reply(username: str, prompt: str) -> str:
@@ -69,9 +94,9 @@ This user's real identity is unknown. Interrogate them humorously to find out wh
         try:
             reply = await asyncio.to_thread(_call_api, config.MODEL_NAME)
         except errors.APIError as e:
-            if e.code == 429:
-                print(f"Primary model {config.MODEL_NAME} rate-limited (429). Falling back to {config.FALLBACK_MODEL_NAME}...")
-                reply = await asyncio.to_thread(_call_api, config.FALLBACK_MODEL_NAME)
+            if config.GROQ_API_KEY:
+                print(f"Primary model {config.MODEL_NAME} failed ({e.code}). Falling back to {config.FALLBACK_MODEL_NAME}...")
+                reply = await asyncio.to_thread(_call_groq, system_prompt, prompt)
             else:
                 raise e
 

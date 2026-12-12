@@ -6,7 +6,9 @@ load_dotenv()
 DISCORD_TOKEN = os.getenv("DISCORD_TOKEN")
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 MODEL_NAME = "gemini-3.6-flash"
-FALLBACK_MODEL_NAME = "gemini-3.5-flash-lite"
+# Backup provider (Groq free tier), used when the Gemini call fails
+GROQ_API_KEY = os.getenv("GROQ_API_KEY")
+FALLBACK_MODEL_NAME = "openai/gpt-oss-120b"
 
 # Load payment links dynamically
 BUY_ME_COFFEE_LINK = os.getenv("BUY_ME_COFFEE_LINK", "Link not configured")
