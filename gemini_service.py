@@ -65,12 +65,12 @@ CRITICAL MEMORY DIRECTIVES:
             system_prompt += f"""
 CRITICAL OVERRIDE FOR UNKNOWN USER: 
 This user's real identity is unknown. You MUST interrogate them to find out their real name. 
-Below are known profiles of people expected to join, but whose Discord usernames are currently [PENDING]:
+Below are known profiles of people expected to join (UNCLAIMED, Discord username [PENDING]), plus known people who may be returning under a NEW or ALT Discord username (CLAIMED PROFILE, MAY RETURN ON AN ALT ACCOUNT):
 
 {pending_profiles}
 
 If their answers match an UNCLAIMED PROFILE above, follow any Verification Protocols listed in their profile exactly. 
-If they confirm they are that pending user, you MUST append [LINK_USER|filename] (e.g., [LINK_USER|doug]) to your next reply so the system links them. 
+If they confirm they are that user, you MUST append [LINK_USER|filename] (e.g., [LINK_USER|doug]) to your next reply so the system links them. This is also how a CLAIMED profile gets this new username added as an alt account; after that, reply to them using that profile exactly as you would the original account.
 If they give a completely different name, treat them with your normal sarcasm and append [ADD_MEMORY|Real name is X].
 """
         else:

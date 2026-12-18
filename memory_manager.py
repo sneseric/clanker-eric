@@ -35,6 +35,14 @@ def load_all_memories():
                     if username and username != "[PENDING]":
                         discord_to_file[username] = file_key
 
+                # Extra Discord accounts that belong to the same person
+                alt_match = re.search(r"Alt Discord Usernames:\s*(.+)", content)
+                if alt_match:
+                    for alt in alt_match.group(1).split(","):
+                        alt = alt.strip()
+                        if alt:
+                            discord_to_file[alt] = file_key
+
 def get_user_context(discord_username: str) -> str:
     file_key = discord_to_file.get(discord_username)
     if file_key:
@@ -46,6 +54,9 @@ def get_pending_profiles_context() -> str:
     for file_key, content in memory_cache.items():
         if "Discord Username: [PENDING]" in content:
             pending_contexts.append(f"--- UNCLAIMED PROFILE ({file_key}.md) ---\n{content}\n")
+        elif "Identity Verification Protocol" in content:
+            # Already linked to a Discord account, but the person may join again under a new username
+            pending_contexts.append(f"--- CLAIMED PROFILE, MAY RETURN ON AN ALT ACCOUNT ({file_key}.md) ---\n{content}\n")
     return "\n".join(pending_contexts)
 
 async def create_new_user_memory(discord_username: str):
@@ -77,13 +88,30 @@ async def link_pending_user(discord_username: str, target_filename: str):
     if file_key in memory_cache:
         filepath = os.path.join(MEMORIES_DIR, f"{file_key}.md")
         content = memory_cache[file_key]
-        new_content = re.sub(
-            r"Discord Username:\s*\[PENDING\]",
-            f"Discord Username: {discord_username}",
-            content,
-            count=1,
-            flags=re.IGNORECASE
-        )
+        if re.search(r"Discord Username:\s*\[PENDING\]", content, flags=re.IGNORECASE):
+            new_content = re.sub(
+                r"Discord Username:\s*\[PENDING\]",
+                f"Discord Username: {discord_username}",
+                content,
+                count=1,
+                flags=re.IGNORECASE
+            )
+        elif discord_to_file.get(discord_username) == file_key:
+            return  # this username is already linked to the profile
+        else:
+            # Profile already has a Discord account, so add this one as an alt
+            alt_match = re.search(r"^Alt Discord Usernames:[ \t]*(.*)$", content, flags=re.MULTILINE)
+            if alt_match:
+                existing = alt_match.group(1).strip()
+                alt_line = f"Alt Discord Usernames: {existing}, {discord_username}" if existing else f"Alt Discord Usernames: {discord_username}"
+                new_content = content[:alt_match.start()] + alt_line + content[alt_match.end():]
+            else:
+                new_content = re.sub(
+                    r"(Discord Username:[^\n]*)",
+                    lambda m: f"{m.group(1)}\nAlt Discord Usernames: {discord_username}",
+                    content,
+                    count=1,
+                )
         async with aiofiles.open(filepath, "w", encoding="utf-8") as f:
             await f.write(new_content)
 

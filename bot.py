@@ -18,7 +18,12 @@ intents.members = True
 intents.message_content = True
 intents.presences = True
 
-bot = commands.Bot(command_prefix="!", intents=intents)
+bot = commands.Bot(
+    command_prefix="!",
+    intents=intents,
+    # Stops AI replies from pinging @everyone, @here or roles.
+    allowed_mentions=discord.AllowedMentions(everyone=False, roles=False),
+)
 
 RANDOM_COMMENTS = [
     "So, who's getting banned today?",
@@ -178,7 +183,7 @@ async def on_message(message: discord.Message):
     if message.author == bot.user:
         return
 
-    if message.guild and not is_audience_present(message.guild):
+    if message.guild and message.author.id != 1581524745860681811 and not is_audience_present(message.guild):
         await bot.process_commands(message)
         return
 
@@ -267,7 +272,7 @@ class CustomMessageModal(discord.ui.Modal, title="Post as Clanker Eric"):
         )
 
         # Post the custom message as Clanker Eric
-        await interaction.channel.send(str(self.message))
+        await interaction.channel.send(str(self.message), allowed_mentions=discord.AllowedMentions.all())
 
 
 @bot.command(name="postmessage")
